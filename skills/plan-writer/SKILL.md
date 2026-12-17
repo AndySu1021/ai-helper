@@ -84,9 +84,9 @@ COMPLEXITY=$(grep '^complexity:' "tmp/${TICKET_ID}/requirements.md" | awk '{prin
 
 ## 步驟 2：執行 plan-writer agent
 
-**`complexity: low`** → 以 **plan-writer** agent 執行一次（`perspective: default`），輸出至 `tmp/${TICKET_ID}/plan.md`，直接進入步驟 2.5。
+**`complexity: low`** → 以 **plan-drafter** agent 執行一次（`perspective: default`），輸出至 `tmp/${TICKET_ID}/plan.md`，直接進入步驟 2.5。
 
-**`complexity: medium` 或 `high`** → 並行以 **plan-writer** agent 執行三次，附加不同視角：
+**`complexity: medium` 或 `high`** → 並行以 **plan-drafter** agent 執行三次，附加不同視角：
 
 - **Agent 1**：`perspective: default`，輸出 `tmp/${TICKET_ID}/plan-draft-1.md`
 - **Agent 2**：`perspective: critical`，輸出 `tmp/${TICKET_ID}/plan-draft-2.md`
@@ -171,6 +171,6 @@ tmp/<ticket-id>/plan.md 已產生。
 
 ## 規則
 
-- `requirements.md` 必須存在才可執行，不存在則 hard stop，不詢問需求。
+- `requirements.md` 不存在時，以 `AskUserQuestion` 提供兩個選項：先執行 `/brainstorm` 或直接描述需求進入 inline 模式（見步驟 1）。
 - 計畫必須根據實際程式碼探索結果撰寫，不可憑空假設影響範圍。
 - `## DB Schema 異動` 與 `## API 異動` 兩個區段為必填，若無異動須明確填寫「無異動」。

@@ -99,6 +99,11 @@ git rev-parse HEAD > "tmp/${TICKET_ID}/.test-baseline"
 
 ```bash
 TEST_BASELINE=$(cat "tmp/${TICKET_ID}/.test-baseline")
+
+# 確認 test-report.md 已產生
+[ -f "tmp/${TICKET_ID}/test-report.md" ] || { echo "ERROR: test-report.md 未產生"; exit 1; }
+
+# 確認有實際的測試檔案被寫入
 CHANGED_TEST_FILES=$(git diff --name-only "${TEST_BASELINE}" -- '**/*_test.go')
 [ -z "${CHANGED_TEST_FILES}" ] && echo "ERROR: test-writer 未產生測試檔案" && exit 1
 ```
@@ -155,9 +160,9 @@ fi
 **覆蓋率驗證**（`impl_retry_count` 與外層 loop 獨立，上限 3）：
 
 ```bash
-CHANGED_PACKAGES=$(git diff --name-only HEAD~1 2>/dev/null | \
-  grep '\.go$' | grep -v '_test\.go$' | \
-  xargs -I{} dirname {} | sort -u | sed 's|^|./|' | tr '\n' ',' | sed 's/,$//')
+CHANGED_PACKAGES=$(git diff --name-only HEAD~1 2>/dev/null || git diff --cached --name-only \
+  | grep '\.go$' | grep -v '_test\.go$' \
+  | xargs -I{} dirname {} | sort -u | sed 's|^|./|' | tr '\n' ',' | sed 's/,$//')
 [ -z "${CHANGED_PACKAGES}" ] && CHANGED_PACKAGES="./..."
 
 go test -coverprofile="tmp/${TICKET_ID}/.coverage.out" -coverpkg="${CHANGED_PACKAGES}" ./...
@@ -172,6 +177,16 @@ COVERAGE=$(go tool cover -func="tmp/${TICKET_ID}/.coverage.out" | \
 
 ### Step 3.4 — 審查（並行，獨立 session）
 
+**前置：執行安全掃描工具**（在並行審查前完成）：
+
+```bash
+GIT="git -C ${WORKING_DIR:-.}"
+BASE_BRANCH=$(${GIT} symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's|refs/remotes/origin/||' || echo "main")
+bash skills/security-scan/scripts/run-scanners.sh
+```
+
+腳本結果輸出至 `tmp/.security-raw/`；工具未安裝時自動略過並記錄，不中止流程。
+
 **並行執行**（兩個 agent 同時啟動，互不依賴）：
 
 **reviewer agent**（獨立 session）傳入：
@@ -180,7 +195,7 @@ COVERAGE=$(go tool cover -func="tmp/${TICKET_ID}/.coverage.out" | \
 
 **security-auditor agent**（獨立 session）傳入：
 - 目前分支的 git diff
-- `tmp/.security-raw/` 掃描結果（先執行掃描工具）
+- `tmp/.security-raw/` 掃描結果（已於前置步驟執行）
 
 等待兩個 agent 都完成。
 
@@ -270,6 +285,7 @@ MR URL：<URL>
 
 - `plan.md` 必須存在才可執行。
 - 外層 loop 最多 3 次，與 implementer 內部 retry（最多 3 次）**獨立計算**，互不影響。
+- **develop 不支援大型 diff 分批審查**（>30 個檔案或 >1000 行）。大型 diff 請改用獨立的 `/code-review` 和 `/security-scan`，它們各自有分批模式。
 - 測試檔被修改時必須停止，不可繼續。
 - 人工關卡不可跳過。
 - review.md 與 security.md 保留 canonical（最新輪）與版本歷史（`-N` 後綴）兩份。

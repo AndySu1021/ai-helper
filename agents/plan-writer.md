@@ -1,5 +1,5 @@
 ---
-name: plan-writer
+name: plan-drafter
 description: 實作計畫撰寫 agent。讀取 requirements.md 與既有程式碼，產出結構化 plan.md。可附加視角指示（預設／批判／簡化）供 pipeline 並行呼叫。
 tools: ["Read", "Write", "Glob", "Grep", "Bash"]
 context: fork

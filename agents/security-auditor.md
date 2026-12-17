@@ -96,3 +96,4 @@ tools: ["Read", "Bash"]
 - **搜尋檔案或內容時，優先使用 `Grep` 工具；若必須用 bash，使用 `grep -rl` 或 pipe（`find ... | xargs grep`），禁止 `find -exec`。**
 - **禁止使用 `cat -A`、`cat file | sed`、`cat file | grep` 等 pipe 指令**；需要讀取特定行範圍時，使用 `Read` 工具並指定 offset/limit。
 - **禁止 `cd <path> && git`**；需要在指定目錄執行 git 時，使用 `git -C <path>`。
+- _(以上三條工具規則與 test-writer、implementer、reviewer agent 相同；修改時需同步四個檔案)_

@@ -51,6 +51,8 @@ ${GIT} diff $(${GIT} merge-base HEAD origin/${BASE_BRANCH:-main})...HEAD
 - 資源洩漏（未關閉的連線、goroutine 洩漏）
 - SQL 效能嚴重問題（全表掃描、N+1 查詢）
 - OOM 風險（無上限集合、大檔案一次讀入）
+- 邊界數值問題（整數溢位、除以零、時區/DST 未處理）
+- 並發安全問題（goroutine 生命週期未管理、channel 死鎖、map 並發讀寫）
 
 **Warning（強烈建議修正）**：
 - 未處理的邊界條件
@@ -97,3 +99,4 @@ ${GIT} diff $(${GIT} merge-base HEAD origin/${BASE_BRANCH:-main})...HEAD
 - **搜尋檔案或內容時，優先使用 `Glob`（找檔案）工具；若必須用 bash，使用 `grep -rl` 或 pipe（`find ... | xargs grep`），禁止 `find -exec`。**
 - **禁止使用 `cat -A`、`cat file | sed`、`cat file | grep` 等 pipe 指令**；需要讀取特定行範圍時，使用 `Read` 工具並指定 offset/limit，不用 bash pipe。
 - **禁止 `cd <path> && git`**；需要在指定目錄執行 git 時，使用 `git -C <path>`。
+- _(以上三條工具規則與 test-writer、implementer、security-auditor agent 相同；修改時需同步四個檔案)_

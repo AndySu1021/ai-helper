@@ -36,7 +36,7 @@ mkdir -p "tmp/${TICKET_ID}"
 - 依賴掃描：`govulncheck ./...`
 - semgrep 規則集：`p/golang`、`p/security-audit`
 
-**必要工具安裝確認**（執行掃描前）：
+**工具安裝確認**（僅記錄，不停止）：
 
 ```bash
 MISSING_TOOLS=""
@@ -44,23 +44,14 @@ command -v gitleaks >/dev/null 2>&1 || MISSING_TOOLS="${MISSING_TOOLS} gitleaks"
 command -v semgrep  >/dev/null 2>&1 || MISSING_TOOLS="${MISSING_TOOLS} semgrep"
 ```
 
-若 `MISSING_TOOLS` 不為空，**立即停止**並顯示以下訊息，不可繼續執行：
+若 `MISSING_TOOLS` 不為空，記錄缺少的工具並繼續執行；run-scanners.sh 會自動略過未安裝的工具。在最終報告的「工具執行摘要」中加入以下警告：
 
 ```
-❌ 安全掃描無法執行：必要工具未安裝
-
-以下工具為必要工具，請安裝完成後重新執行 /security-scan：
-
+⚠️  以下工具未安裝，掃描結果不完整：<MISSING_TOOLS>
+建議安裝後重新執行 /security-scan 以獲得完整結果。
   gitleaks：brew install gitleaks
-            https://github.com/gitleaks/gitleaks
-
   semgrep ：brew install semgrep
-            https://semgrep.dev/docs/getting-started
-
-安裝完成後請重新執行：/security-scan <ticket-id>
 ```
-
-停止，不執行步驟 2 以後的任何動作。
 
 ---
 
@@ -84,7 +75,7 @@ bash skills/security-scan/scripts/run-scanners.sh
 
 ---
 
-## 步驟 2.5：大型 diff 判斷
+## 步驟 2.5：大型 diff 判斷（閾值與分批規則與 code-review SKILL 相同；調整時需同步兩個檔案）
 
 若呼叫方傳入 `working_dir`，所有 git 指令加上 `-C "${WORKING_DIR}"`；否則在當前目錄執行。
 
@@ -191,7 +182,8 @@ source: <繼承自 plan.md 的 source，若有>
 ```
 ⚠️ 敏感資訊存在於 git history 中
 僅刪除最新 commit 無法解決此問題。
-必須：1) 撤銷受影響的憑證  2) 請聯繫團隊進行 git history rewrite
+必須：1) 立即撤銷受影響的憑證  2) 請聯繫團隊進行 git history rewrite
+注意：受影響的憑證應視為已洩漏，即使已重寫 history
 ```
 
 ## 規則
