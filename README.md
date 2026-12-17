@@ -6,11 +6,19 @@
 
 | 指令 | 說明 |
 |------|------|
-| `/feature <需求描述或 Jira 連結>` | 完整功能開發流程（需求討論、計畫、Schema、TDD、審查、MR） |
-| `/bugfix <bug 描述或 ticket 號碼>` | Bug 修復流程（跳過需求討論與 Schema，直接 TDD + 審查） |
-| `/review-mr <MR 編號或連結>` | 審查外部 MR/PR（code review + security scan） |
-| `/security-scan` | 單獨執行安全掃描 |
-| `/release-tag [patch\|minor\|major\|<版號>]` | 打 semver tag 並產生 CHANGELOG |
+| `/brainstorm <ticket-id>` | 釐清需求，找出衝突與模糊地帶 |
+| `/plan-writer <ticket-id>` | 制定實作計畫 |
+| `/api-schema <ticket-id>` | 設計 API schema（按需要執行） |
+| `/develop <ticket-id>` | 完整開發 loop：TDD 實作 → 審查 → 建 MR（最多 3 輪） |
+| `/implement <ticket-id>` | TDD 實作（輕量版，不含審查與 MR） |
+| `/smoke-test <ticket-id>` | 本地 Docker 啟動服務 + seed 資料 + curl/Postman 驗 API |
+| `/bugfix <描述或 ticket 號碼>` | Bug 修復（跳過計畫階段） |
+| `/refactor <目標檔案或描述>` | Go 程式碼重構（不改變外部行為） |
+| `/code-review <ticket-id>` | 程式碼審查（需求符合度 + coding style） |
+| `/security-scan <ticket-id>` | 安全掃描 |
+| `/review-mr <MR 編號或連結>` | 審查外部 MR/PR |
+| `/gitlab-mr <ticket-id>` | 建立 GitLab MR |
+| `/release-tag` | 打 release tag |
 
 ## 安裝
 
@@ -45,7 +53,7 @@ claude plugin install forge --scope project
 
 安裝後的 plugin 會複製到 cache，本地修改不會自動反映。若有更新：
 
-1. 修改 `.claude-plugin/plugin.json` 中的 `version`（例如 `0.1.0` → `0.1.1`）
+1. 修改 `.claude-plugin/plugin.json` 中的 `version`（例如 `1.22.0` → `1.22.1`）
 2. 在目標專案目錄執行：
 
 ```bash
@@ -62,7 +70,9 @@ claude plugin update forge
 claude --plugin-dir /path/to/ai-helper
 ```
 
-### 3. 初始化專案設定（選用）
+---
+
+### 初始化專案設定（選用）
 
 Plugin 會自動偵測語言（`go.mod` / `package.json` / `requirements.txt` / `Cargo.toml`）並推斷測試指令與路徑，**不需要設定檔即可使用**。
 
@@ -74,7 +84,7 @@ Plugin 會自動偵測語言（`go.mod` / `package.json` / `requirements.txt` / 
 └── style_guide.md    # Coding style 規範
 ```
 
-### 4. 安裝外部工具（選用）
+### 安裝外部工具（選用）
 
 部分功能依賴以下工具，未安裝時該功能會略過，不影響整體流程：
 
@@ -91,7 +101,7 @@ Plugin 會自動偵測語言（`go.mod` / `package.json` / `requirements.txt` / 
 ### 開發新功能
 
 ```
-/feature CEX-1234 實作使用者登出 API
+/develop CEX-1234
 ```
 
 流程：需求討論 → 計畫（人工核准）→ API Schema（人工確認）→ 測試撰寫（人工確認）→ 實作 → 審查 → 建立 MR
@@ -115,7 +125,7 @@ Plugin 會自動偵測語言（`go.mod` / `package.json` / `requirements.txt` / 
 - [ ] 禁止直接回傳資料庫 model，必須使用 DTO
 ```
 
-預設規則與自訂規則會合併套用。若要完全取代預設規則，在 `config.yaml` 設定 `review.checklist_override: true`。
+預設規則與自訂規則會合併套用。若要完全取代預設規則，在 `.pipeline/checklist.md` 第一行寫 `override: true`。
 
 ## 人工關卡
 
@@ -131,24 +141,30 @@ Plugin 會自動偵測語言（`go.mod` / `package.json` / `requirements.txt` / 
 
 ```
 ai-helper/
-├── .claude-plugin/plugin.json   # Plugin manifest
-├── commands/                    # Slash command 定義
+├── .claude-plugin/
+│   ├── plugin.json              # Plugin manifest
+│   └── marketplace.json         # Marketplace 發布設定
 ├── skills/                      # 各階段 skill（各自獨立）
 │   ├── brainstorm/              # 需求討論
 │   ├── plan-writer/             # 實作計畫
 │   ├── api-schema/              # API Schema 設計（按需）
+│   ├── develop/                 # 完整開發 loop
 │   ├── implement/               # TDD 實作
+│   ├── smoke-test/              # 本地 Docker + API 驗證
 │   ├── bugfix/                  # Bug 修復流程
+│   ├── refactor/                # Go 程式碼重構
 │   ├── code-review/             # 程式碼審查
 │   ├── security-scan/           # 安全掃描
+│   ├── review-mr/               # 審查外部 MR/PR
 │   ├── gitlab-mr/               # 建立 GitLab MR
-│   ├── mr-review/               # 審查外部 MR/PR
 │   └── release-tag/             # 版本 tag 與 changelog
 ├── agents/                      # 執行具體工作的 agent
+│   ├── plan-writer.md           # 實作計畫撰寫
 │   ├── test-writer.md           # TDD Red 階段
+│   ├── test-reviewer.md         # 測試語意預審
 │   ├── implementer.md           # TDD Green 階段
 │   ├── reviewer.md              # 程式碼審查執行
-│   └── security-auditor.md     # 安全語意判斷
+│   └── security-auditor.md      # 安全語意判斷
 └── config/
     └── settings.example.json    # Claude Code agent 權限設定範例
 ```

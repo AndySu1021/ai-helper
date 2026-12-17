@@ -9,7 +9,8 @@
 ```
 ai-helper/
 ├── .claude-plugin/
-│   └── plugin.json          # Plugin manifest
+│   ├── plugin.json          # Plugin manifest
+│   └── marketplace.json     # Marketplace 發布設定
 ├── skills/
 │   ├── brainstorm/          # 需求討論
 │   ├── plan-writer/         # 實作計畫撰寫
@@ -22,10 +23,12 @@ ai-helper/
 │   │   └── checklist.md     # 預設審查規則
 │   ├── security-scan/       # 安全掃描
 │   │   └── scripts/         # 掃描工具腳本
+│   ├── develop/             # 完整開發 loop（TDD → 審查 → MR）
 │   ├── review-mr/           # 外部 MR/PR 審查
 │   ├── gitlab-mr/           # 建立 GitLab MR
 │   └── release-tag/         # 打 release tag
 ├── agents/
+│   ├── plan-writer.md              # 實作計畫撰寫（批判／簡化視角）
 │   ├── test-writer.md              # TDD Red 階段（Go）
 │   ├── test-reviewer.md            # 測試語意預審（決定是否需人工介入）
 │   ├── implementer.md              # TDD Green 階段（Go）
@@ -67,8 +70,6 @@ claude --plugin-dir /path/to/ai-helper
 /review-mr <MR 編號或連結>          # 審查外部 MR/PR（原 /mr-review）
 /gitlab-mr <ticket-id>             # 建立 GitLab MR
 /release-tag                       # 打 release tag
-
-/feature                           # 顯示完整流程參考卡
 ```
 
 ## 開發守則
